@@ -145,6 +145,19 @@ public static class DbInitializer
             );
         ");
 
+        // Clean up duplicate WorkflowCases, keeping the latest one for each AppId
+        conn.Execute(@"
+            DELETE FROM WorkflowCases 
+            WHERE Id NOT IN (SELECT MAX(Id) FROM WorkflowCases GROUP BY AppId);
+        ");
+
+        // Ensure 996917717 is pending at Head of Department so user can test Approve & Complete cleanly
+        conn.Execute(@"
+            UPDATE WorkflowCases 
+            SET TaskName = 'Head of Department', AppStatus = 'In Progress', SentBy = 'Md. Abu Nawim'
+            WHERE AppId = '996917717';
+        ");
+
         var historyCount = conn.ExecuteScalar<int>("SELECT COUNT(1) FROM WorkflowActionHistory WHERE CaseAppId = '7566940683'");
         if (historyCount == 0)
         {

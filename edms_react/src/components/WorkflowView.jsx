@@ -453,6 +453,12 @@ export default function WorkflowView({ currentUser }) {
         loadCases();
         loadBucketCounts();
         loadActionHistory(selectedCase.AppId);
+      } else {
+        Swal.fire({
+          icon: 'error',
+          title: 'Action Failed',
+          text: res.data.message || 'Action could not be completed.'
+        });
       }
     } catch (err) {
       Swal.fire('Error', err.message, 'error');

@@ -330,7 +330,7 @@ public class WorkflowController : ControllerBase
             await conn.OpenAsync();
 
             var caseItem = await conn.QueryFirstOrDefaultAsync<WorkflowCase>(
-                "SELECT * FROM WorkflowCases WHERE AppId = @AppId",
+                "SELECT * FROM WorkflowCases WHERE AppId = @AppId ORDER BY Id DESC LIMIT 1",
                 new { req.AppId }
             );
 
@@ -597,7 +597,7 @@ public class WorkflowController : ControllerBase
             await conn.OpenAsync();
 
             var caseItem = await conn.QueryFirstOrDefaultAsync<object>(
-                "SELECT * FROM WorkflowCases WHERE AppId = @AppId",
+                "SELECT * FROM WorkflowCases WHERE AppId = @AppId ORDER BY Id DESC LIMIT 1",
                 new { AppId = appId }
             );
 
