@@ -252,6 +252,7 @@ export default function ExplorerView({ onNavigateUpload, globalSearch }) {
             onClick={() => {
               if (rootFolder) setSelectedFolder(rootFolder);
               setShowArchivedOnly(false);
+              setDocTypeFilter('');
             }}
           >
             <div className="d-flex align-items-center gap-2 text-truncate">
@@ -283,6 +284,7 @@ export default function ExplorerView({ onNavigateUpload, globalSearch }) {
                   onClick={() => {
                     setSelectedFolder(folder);
                     setShowArchivedOnly(false);
+                    setDocTypeFilter('');
                   }}
                 >
                   <div className="d-flex align-items-center gap-2 text-truncate" style={{ minWidth: 0 }}>
@@ -384,7 +386,7 @@ export default function ExplorerView({ onNavigateUpload, globalSearch }) {
             >
               <option value="">All Document Types</option>
               {typeFolders.map((t) => (
-                <option key={t.Id} value={t.Name}>
+                <option key={t.Id} value={t.Code || t.Name}>
                   {t.Name}
                 </option>
               ))}

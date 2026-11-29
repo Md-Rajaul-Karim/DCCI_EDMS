@@ -233,7 +233,15 @@ public class DocumentController : ControllerBase
 
             if (!string.IsNullOrEmpty(docType))
             {
-                sql += " AND LOWER(d.DocumentType) = LOWER(@DocType)";
+                sql += @" AND (
+                    LOWER(d.DocumentType) = LOWER(@DocType)
+                    OR LOWER(d.DocumentType) = (SELECT LOWER(Code) FROM DepartmentFolders WHERE LOWER(Name) = LOWER(@DocType) LIMIT 1)
+                    OR LOWER(d.DocumentType) = (SELECT LOWER(Name) FROM DepartmentFolders WHERE LOWER(Code) = LOWER(@DocType) LIMIT 1)
+                    OR LOWER(REPLACE(REPLACE(d.DocumentType, ' ', ''), '_', '')) = LOWER(REPLACE(REPLACE(@DocType, ' ', ''), '_', ''))
+                    OR LOWER(REPLACE(REPLACE(d.DocumentType, ' ', ''), '_', '')) = LOWER(REPLACE(REPLACE(TRIM(RTRIM(@DocType, 's')), ' ', ''), '_', ''))
+                    OR LOWER(@DocType) LIKE LOWER('%' || d.DocumentType || '%')
+                    OR LOWER(d.DocumentType) LIKE LOWER('%' || @DocType || '%')
+                )";
             }
 
             if (!string.IsNullOrEmpty(supplierName))
