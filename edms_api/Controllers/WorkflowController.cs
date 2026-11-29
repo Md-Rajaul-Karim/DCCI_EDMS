@@ -342,7 +342,8 @@ public class WorkflowController : ControllerBase
                  req.Action.Equals("Query", StringComparison.OrdinalIgnoreCase) || 
                  req.Action.Equals("Review", StringComparison.OrdinalIgnoreCase) ||
                  req.Action.Equals("Forward", StringComparison.OrdinalIgnoreCase) ||
-                 req.Action.Equals("Approve", StringComparison.OrdinalIgnoreCase)))
+                 req.Action.Equals("Approve", StringComparison.OrdinalIgnoreCase) ||
+                 req.Action.Equals("ApproveComplete", StringComparison.OrdinalIgnoreCase)))
             {
                 return ApiResponse<object>.Fail("Initiators are not authorized to Reject, Query, Review, or Approve submitted proposals.");
             }
@@ -382,8 +383,14 @@ public class WorkflowController : ControllerBase
             string newStatus = caseItem.AppStatus;
             string timeStr = DateTime.Now.ToString("MMMM dd, yyyy, h:mm tt");
 
-            if (req.Action.Equals("Approve", StringComparison.OrdinalIgnoreCase) || 
-                req.Action.Equals("ReturnReview", StringComparison.OrdinalIgnoreCase))
+            if (req.Action.Equals("ApproveComplete", StringComparison.OrdinalIgnoreCase))
+            {
+                // Option C: Authority (HOD / CFO / SG / President) decided to give final approval and complete case at their level
+                newTaskName = "Completed";
+                newStatus = "Complete";
+            }
+            else if (req.Action.Equals("Approve", StringComparison.OrdinalIgnoreCase) || 
+                     req.Action.Equals("ReturnReview", StringComparison.OrdinalIgnoreCase))
             {
                 // RULE 1: If current case is under Review, return directly to the Authority who requested the Review!
                 if (caseItem.TaskName.StartsWith("Review", StringComparison.OrdinalIgnoreCase))
@@ -538,9 +545,21 @@ public class WorkflowController : ControllerBase
                     ? $"Review completed and returned to {newTaskName}"
                     : $"[Review Feedback to {newTaskName}] {commentText}";
             }
+            else if (req.Action.Equals("ApproveComplete", StringComparison.OrdinalIgnoreCase))
+            {
+                commentText = string.IsNullOrWhiteSpace(commentText)
+                    ? $"Approved and marked Completed at {req.Role} level"
+                    : $"[Final Approval at {req.Role}] {commentText}";
+            }
             else if (string.IsNullOrEmpty(commentText))
             {
                 commentText = $"{req.Action} without additional remarks";
+            }
+
+            string recordedActionType = req.Action;
+            if (req.Action.Equals("ApproveComplete", StringComparison.OrdinalIgnoreCase))
+            {
+                recordedActionType = "Approved & Completed";
             }
 
             await conn.ExecuteAsync(@"
@@ -549,7 +568,7 @@ public class WorkflowController : ControllerBase
             ", new
             {
                 CaseAppId = req.AppId,
-                ActionType = req.Action,
+                ActionType = recordedActionType,
                 FromUser = req.PerformedBy,
                 FromRole = req.Role,
                 Comments = commentText,

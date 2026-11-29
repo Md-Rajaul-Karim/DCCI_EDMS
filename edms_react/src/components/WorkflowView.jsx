@@ -374,7 +374,14 @@ export default function WorkflowView({ currentUser }) {
 
     if (actionType !== 'Review') {
       let confirmText = `Are you sure you want to perform "${actionType}" on Application #${selectedCase.AppId}?`;
-      if (actionType === 'Approve') {
+      if (actionType === 'ApproveComplete') {
+        const authorityLabel = 
+          actingRole === 'Head of Department' ? 'বিভাগীয় প্রধান (HOD) পর্যায়ে' :
+          actingRole === 'Accounts & Finance' ? 'অ্যাকাউন্টস ও অর্থ বিভাগ পর্যায়ে' :
+          actingRole === 'Secretary General' ? 'মহাসচিব (SG) পর্যায়ে' :
+          actingRole === 'President' ? 'প্রেসিডেন্ট পর্যায়ে' : 'এই ডেস্কে';
+        confirmText = `আপনি কি এই নথিটি ${authorityLabel} চূড়ান্ত অনুমোদন (Approve & Complete) প্রদান করে সম্পন্ন করতে চান? এটি আর পরবর্তী ডেস্কে যাবে না।`;
+      } else if (actionType === 'Approve') {
         if (selectedCase?.TaskName?.toLowerCase().startsWith('review')) {
           const lastReviewAction = [...actionHistory].reverse().find(a => a.ActionType === 'Review');
           const returnRole = lastReviewAction?.FromRole || 'Calling Authority';
@@ -390,14 +397,14 @@ export default function WorkflowView({ currentUser }) {
       }
 
       const confirm = await Swal.fire({
-        title: actionType === 'Clarify' ? 'Submit Clarification?' : (selectedCase?.TaskName?.toLowerCase().startsWith('review') && actionType === 'Approve') ? 'Return Review Feedback?' : actionType === 'Approve' && actingRole === 'President' ? 'Final Approval?' : `${actionType} Application?`,
+        title: actionType === 'ApproveComplete' ? 'চূড়ান্ত অনুমোদন ও সম্পন্ন?' : actionType === 'Clarify' ? 'Submit Clarification?' : (selectedCase?.TaskName?.toLowerCase().startsWith('review') && actionType === 'Approve') ? 'Return Review Feedback?' : actionType === 'Approve' && actingRole === 'President' ? 'Final Approval?' : `${actionType} Application?`,
         text: actionType === 'Clarify' 
           ? `Submit your written explanation for Application #${selectedCase.AppId} and return to Approver?`
           : confirmText,
         icon: actionType === 'Reject' ? 'warning' : actionType === 'Clarify' ? 'info' : 'question',
         showCancelButton: true,
-        confirmButtonColor: actionType === 'Reject' ? '#dc3545' : actionType === 'Query' ? '#ffc107' : '#198754',
-        confirmButtonText: actionType === 'Clarify' ? 'Yes, Submit Clarification' : `Yes, ${actionType}`
+        confirmButtonColor: actionType === 'Reject' ? '#dc3545' : actionType === 'Query' ? '#ffc107' : actionType === 'ApproveComplete' ? '#198754' : '#0d6efd',
+        confirmButtonText: actionType === 'Clarify' ? 'Yes, Submit Clarification' : actionType === 'ApproveComplete' ? 'হ্যাঁ, অনুমোদন ও সম্পন্ন করুন' : `Yes, ${actionType}`
       });
 
       if (!confirm.isConfirmed) return;
@@ -426,8 +433,8 @@ export default function WorkflowView({ currentUser }) {
           successTitle = 'Forwarded for Review!';
         } else if (selectedCase?.TaskName?.toLowerCase().startsWith('review')) {
           successTitle = `Review Feedback Returned to ${res.data?.data?.NewTaskName || 'Calling Authority'}!`;
-        } else if (actionType === 'Approve' && actingRole === 'President') {
-          successTitle = 'Approved & Completed!';
+        } else if (actionType === 'ApproveComplete' || (actionType === 'Approve' && actingRole === 'President')) {
+          successTitle = 'Approved & Completed (সম্পন্ন)!';
         }
 
         Swal.fire({
@@ -1172,6 +1179,42 @@ export default function WorkflowView({ currentUser }) {
                   </div>
                 )}
 
+                {/* Completed Banner */}
+                {selectedCase.AppStatus === 'Complete' && (
+                  <div className="alert alert-success border border-success p-3 rounded shadow-sm d-flex align-items-center justify-content-between mb-3 bg-success bg-opacity-10">
+                    <div className="d-flex align-items-center gap-3">
+                      <div className="bg-success text-white p-2 rounded-circle d-flex align-items-center justify-content-center" style={{ width: '40px', height: '40px' }}>
+                        <CheckCircle2 size={24} />
+                      </div>
+                      <div>
+                        <h6 className="fw-bold text-success mb-1">প্রস্তাবনাটি চূড়ান্তভাবে অনুমোদিত ও সম্পন্ন (Approved & Completed)</h6>
+                        <p className="small text-secondary mb-0">
+                          এই আবেদনটির অনুমোদন প্রক্রিয়া সফলভাবে শেষ হয়েছে। নিচে অ্যাকশন হিস্টোরিতে বিস্তারিত অনুমোদন লগ ও মতামত দেখা যাবে।
+                        </p>
+                      </div>
+                    </div>
+                    <span className="badge bg-success px-3 py-2 fs-6">Status: COMPLETED</span>
+                  </div>
+                )}
+
+                {/* Rejected Banner */}
+                {selectedCase.AppStatus === 'Rejected' && (
+                  <div className="alert alert-danger border border-danger p-3 rounded shadow-sm d-flex align-items-center justify-content-between mb-3 bg-danger bg-opacity-10">
+                    <div className="d-flex align-items-center gap-3">
+                      <div className="bg-danger text-white p-2 rounded-circle d-flex align-items-center justify-content-center" style={{ width: '40px', height: '40px' }}>
+                        <X size={24} />
+                      </div>
+                      <div>
+                        <h6 className="fw-bold text-danger mb-1">প্রস্তাবনাটি বাতিল করা হয়েছে (Rejected)</h6>
+                        <p className="small text-secondary mb-0">
+                          এই আবেদনটি পর্যালোচনার পর বাতিল করা হয়েছে। বিস্তারিত পর্যবেক্ষণ দেখতে নিচে হিস্টোরি দেখুন।
+                        </p>
+                      </div>
+                    </div>
+                    <span className="badge bg-danger px-3 py-2 fs-6">Status: REJECTED</span>
+                  </div>
+                )}
+
                 {/* 2. Live Approver Action Panel (Approve / Query / Forward / Reject) */}
                 {selectedCase.AppStatus !== 'Complete' && selectedCase.AppStatus !== 'Rejected' && selectedCase.AppStatus !== 'Query' && (
                   actingRole === 'Initiator' ? (
@@ -1240,7 +1283,7 @@ export default function WorkflowView({ currentUser }) {
                             </div>
                           </div>
 
-                          {!isCurrentDeskOfficer && (
+                          {!isCurrentDeskOfficer ? (
                             <div className="alert alert-warning py-2 px-3 d-flex align-items-center justify-content-between mb-3 border border-warning">
                               <div className="d-flex align-items-center gap-2">
                                 <Clock size={16} className="text-warning-emphasis flex-shrink-0" />
@@ -1251,7 +1294,13 @@ export default function WorkflowView({ currentUser }) {
                               </div>
                               <span className="badge bg-warning text-dark flex-shrink-0 ms-2">Read-Only Mode</span>
                             </div>
-                          )}
+                          ) : (actingRole === 'Head of Department' || actingRole === 'Accounts & Finance' || actingRole === 'Secretary General') && !selectedCase?.TaskName?.toLowerCase().startsWith('review') ? (
+                            <div className="alert alert-success py-2 px-3 d-flex align-items-center justify-content-between mb-3 border border-success border-opacity-25 bg-success bg-opacity-10">
+                              <small className="text-success-emphasis">
+                                💡 <strong>অনুমোদনের বিকল্প:</strong> আবেদনটি যদি আপনার পর্যায়েই সম্পন্ন হওয়ার যোগ্য হয়, তবে <strong>"Approve & Complete"</strong> চাপুন। আর যদি উচ্চতর পর্যায়ের অনুমোদন প্রয়োজন হয়, তবে <strong>"Approve & Forward"</strong> নির্বাচন করুন।
+                              </small>
+                            </div>
+                          ) : null}
 
                           <div className="mb-3">
                             <label className="form-label small fw-bold">Official Note / Remarks (নোট বা মন্তব্য):</label>
@@ -1299,50 +1348,125 @@ export default function WorkflowView({ currentUser }) {
                               <Eye size={14} /> Review
                             </button>
 
-                            <button 
-                              type="button" 
-                              className={`btn btn-sm ${actingRole === 'President' ? 'btn-danger' : selectedCase?.TaskName?.toLowerCase().startsWith('review') ? 'btn-primary' : 'btn-success'} px-3 d-flex align-items-center gap-1 fw-bold`}
-                              onClick={() => handleExecuteAction('Approve')}
-                              disabled={isActing || !isCurrentDeskOfficer}
-                              style={!isCurrentDeskOfficer ? { opacity: 0.45, cursor: 'not-allowed' } : undefined}
-                              title={!isCurrentDeskOfficer ? `Pending at ${selectedCase.TaskName}. Action disabled.` : `Approve and forward according to DCCI workflow hierarchy`}
-                            >
-                              {selectedCase?.TaskName?.toLowerCase().startsWith('review') ? (
-                                (() => {
-                                  const lastRev = [...actionHistory].reverse().find(a => a.ActionType === 'Review');
-                                  const returnTo = lastRev?.FromRole || (actingRole === 'Checker' ? 'Head of Department' : 'Secretary General');
-                                  return (
-                                    <>
-                                      <Check size={16} /> Submit Review & Return to {returnTo}
-                                    </>
-                                  );
-                                })()
-                              ) : actingRole === 'President' ? (
-                                <>
-                                  <CheckCircle2 size={16} /> Final Approve & Complete (চূড়ান্ত অনুমোদন)
-                                </>
-                              ) : actingRole === 'Secretary General' ? (
-                                <>
-                                  <Check size={16} /> Approve & Forward &rarr; President
-                                </>
-                              ) : actingRole === 'Accounts & Finance' ? (
-                                <>
-                                  <Check size={16} /> Approve & Forward &rarr; Secretary General
-                                </>
-                              ) : actingRole === 'Head of Department' ? (
-                                <>
+                            {/* Dual Approval & Routing Buttons according to Option C */}
+                            {selectedCase?.TaskName?.toLowerCase().startsWith('review') ? (
+                              (() => {
+                                const lastRev = [...actionHistory].reverse().find(a => a.ActionType === 'Review');
+                                const returnTo = lastRev?.FromRole || (actingRole === 'Checker' ? 'Head of Department' : 'Secretary General');
+                                return (
+                                  <button
+                                    type="button"
+                                    className="btn btn-sm btn-primary px-3 d-flex align-items-center gap-1 fw-bold"
+                                    onClick={() => handleExecuteAction('Approve')}
+                                    disabled={isActing || !isCurrentDeskOfficer}
+                                    style={!isCurrentDeskOfficer ? { opacity: 0.45, cursor: 'not-allowed' } : undefined}
+                                  >
+                                    <Check size={16} /> Submit Review & Return to {returnTo}
+                                  </button>
+                                );
+                              })()
+                            ) : actingRole === 'President' ? (
+                              <button
+                                type="button"
+                                className="btn btn-sm btn-danger px-3 d-flex align-items-center gap-1 fw-bold"
+                                onClick={() => handleExecuteAction('Approve')}
+                                disabled={isActing || !isCurrentDeskOfficer}
+                                style={!isCurrentDeskOfficer ? { opacity: 0.45, cursor: 'not-allowed' } : undefined}
+                                title="Final Approval and Complete"
+                              >
+                                <CheckCircle2 size={16} /> Final Approve & Complete (চূড়ান্ত অনুমোদন)
+                              </button>
+                            ) : actingRole === 'Head of Department' ? (
+                              <>
+                                <button
+                                  type="button"
+                                  className="btn btn-sm btn-success px-3 d-flex align-items-center gap-1 fw-bold shadow-sm"
+                                  onClick={() => handleExecuteAction('ApproveComplete')}
+                                  disabled={isActing || !isCurrentDeskOfficer}
+                                  style={!isCurrentDeskOfficer ? { opacity: 0.45, cursor: 'not-allowed' } : undefined}
+                                  title="বিভাগীয় পর্যায়ে চূড়ান্ত সম্পন্ন — এই ফাইলটি সম্পন্ন হিসেবে ক্লোজ হবে"
+                                >
+                                  <CheckCircle2 size={16} /> Approve & Complete (বিভাগীয় অনুমোদন)
+                                </button>
+                                <button
+                                  type="button"
+                                  className="btn btn-sm btn-primary px-3 d-flex align-items-center gap-1 fw-bold"
+                                  onClick={() => handleExecuteAction('Approve')}
+                                  disabled={isActing || !isCurrentDeskOfficer}
+                                  style={!isCurrentDeskOfficer ? { opacity: 0.45, cursor: 'not-allowed' } : undefined}
+                                  title="উচ্চ মহলের অনুমোদনের জন্য Accounts & Finance ডেস্কে প্রেরণ করুন"
+                                >
                                   <Check size={16} /> Approve & Forward &rarr; Accounts & Finance
-                                </>
-                              ) : actingRole === 'Checker' ? (
-                                <>
-                                  <Check size={16} /> Technical Verification & Forward &rarr; Head of Department
-                                </>
-                              ) : (
-                                <>
-                                  <Check size={16} /> Approve & Forward
-                                </>
-                              )}
-                            </button>
+                                </button>
+                              </>
+                            ) : actingRole === 'Accounts & Finance' ? (
+                              <>
+                                <button
+                                  type="button"
+                                  className="btn btn-sm btn-success px-3 d-flex align-items-center gap-1 fw-bold shadow-sm"
+                                  onClick={() => handleExecuteAction('ApproveComplete')}
+                                  disabled={isActing || !isCurrentDeskOfficer}
+                                  style={!isCurrentDeskOfficer ? { opacity: 0.45, cursor: 'not-allowed' } : undefined}
+                                  title="বিল/পেমেন্ট ছাড় ও চূড়ান্ত সম্পন্ন — এই ফাইলটি সম্পন্ন হিসেবে ক্লোজ হবে"
+                                >
+                                  <CheckCircle2 size={16} /> Approve & Complete (বিল নিষ্পত্তি)
+                                </button>
+                                <button
+                                  type="button"
+                                  className="btn btn-sm btn-primary px-3 d-flex align-items-center gap-1 fw-bold"
+                                  onClick={() => handleExecuteAction('Approve')}
+                                  disabled={isActing || !isCurrentDeskOfficer}
+                                  style={!isCurrentDeskOfficer ? { opacity: 0.45, cursor: 'not-allowed' } : undefined}
+                                  title="উচ্চ মহলের অনুমোদনের জন্য Secretary General ডেস্কে প্রেরণ করুন"
+                                >
+                                  <Check size={16} /> Approve & Forward &rarr; Secretary General
+                                </button>
+                              </>
+                            ) : actingRole === 'Secretary General' ? (
+                              <>
+                                <button
+                                  type="button"
+                                  className="btn btn-sm btn-success px-3 d-flex align-items-center gap-1 fw-bold shadow-sm"
+                                  onClick={() => handleExecuteAction('ApproveComplete')}
+                                  disabled={isActing || !isCurrentDeskOfficer}
+                                  style={!isCurrentDeskOfficer ? { opacity: 0.45, cursor: 'not-allowed' } : undefined}
+                                  title="প্রশাসনিক চূড়ান্ত অনুমোদন ও সম্পন্ন — এই ফাইলটি সম্পন্ন হিসেবে ক্লোজ হবে"
+                                >
+                                  <CheckCircle2 size={16} /> Approve & Complete (প্রশাসনিক অনুমোদন)
+                                </button>
+                                <button
+                                  type="button"
+                                  className="btn btn-sm btn-danger px-3 d-flex align-items-center gap-1 fw-bold"
+                                  onClick={() => handleExecuteAction('Approve')}
+                                  disabled={isActing || !isCurrentDeskOfficer}
+                                  style={!isCurrentDeskOfficer ? { opacity: 0.45, cursor: 'not-allowed' } : undefined}
+                                  title="বোর্ড বা রাষ্ট্রপতির অনুমোদনের জন্য President ডেস্কে প্রেরণ করুন"
+                                >
+                                  <Check size={16} /> Approve & Forward &rarr; President
+                                </button>
+                              </>
+                            ) : actingRole === 'Checker' ? (
+                              <button
+                                type="button"
+                                className="btn btn-sm btn-success px-3 d-flex align-items-center gap-1 fw-bold"
+                                onClick={() => handleExecuteAction('Approve')}
+                                disabled={isActing || !isCurrentDeskOfficer}
+                                style={!isCurrentDeskOfficer ? { opacity: 0.45, cursor: 'not-allowed' } : undefined}
+                                title="Technical Verification & Forward to Head of Department"
+                              >
+                                <Check size={16} /> Technical Verification & Forward &rarr; Head of Department
+                              </button>
+                            ) : (
+                              <button
+                                type="button"
+                                className="btn btn-sm btn-success px-3 d-flex align-items-center gap-1 fw-bold"
+                                onClick={() => handleExecuteAction('Approve')}
+                                disabled={isActing || !isCurrentDeskOfficer}
+                                style={!isCurrentDeskOfficer ? { opacity: 0.45, cursor: 'not-allowed' } : undefined}
+                              >
+                                <Check size={16} /> Approve & Forward
+                              </button>
+                            )}
                           </div>
                         </div>
                       );
