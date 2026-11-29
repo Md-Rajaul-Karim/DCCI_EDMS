@@ -236,13 +236,7 @@ export default function ExplorerView({ onNavigateUpload, globalSearch }) {
         <div>
           <div className="d-flex align-items-center justify-content-between mb-3 border-bottom pb-2">
             <span className="fw-bold text-success fs-6">Document Types</span>
-            <button 
-              className="btn btn-xs btn-outline-success py-0 px-2 d-flex align-items-center gap-1"
-              onClick={() => openNewFolderModal(rootFolder)}
-              title="Add New Document Type Folder"
-            >
-              <Plus size={12} /> New Type
-            </button>
+            <span className="badge bg-light text-muted border" style={{ fontSize: '0.72rem' }}>{typeFolders.length} Types</span>
           </div>
 
           {/* Root: All Documents */}
@@ -377,21 +371,6 @@ export default function ExplorerView({ onNavigateUpload, globalSearch }) {
               </button>
             </div>
 
-            {/* Document Type Dropdown */}
-            <select
-              className="form-select form-select-sm"
-              style={{ width: '170px' }}
-              value={docTypeFilter}
-              onChange={(e) => setDocTypeFilter(e.target.value)}
-            >
-              <option value="">All Document Types</option>
-              {typeFolders.map((t) => (
-                <option key={t.Id} value={t.Code || t.Name}>
-                  {t.Name}
-                </option>
-              ))}
-            </select>
-
             {/* View Switcher: Grid vs Table */}
             <div className="btn-group btn-group-sm">
               <button 
@@ -409,18 +388,6 @@ export default function ExplorerView({ onNavigateUpload, globalSearch }) {
                 <List size={15} />
               </button>
             </div>
-
-            {/* Create Subfolder Action Button (Loophole 5) */}
-            {!showArchivedOnly && selectedFolder && (
-              <button 
-                className="btn btn-sm btn-outline-success d-flex align-items-center gap-1 fw-semibold"
-                onClick={() => openNewFolderModal(selectedFolder)}
-                title={`Create a new subfolder inside ${selectedFolder.Name}`}
-              >
-                <FolderPlus size={15} />
-                <span>+ New Folder</span>
-              </button>
-            )}
 
             {/* Upload Button */}
             {!showArchivedOnly && (
